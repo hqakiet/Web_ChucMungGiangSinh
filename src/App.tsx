@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { appMarkup } from './appMarkup';
-import { appStyles } from './styles';
+import { appStyles, letterStyles } from './styles';
 import { initLegacyApp } from './legacyApp';
 
 export default function App() {
@@ -11,6 +11,7 @@ export default function App() {
   return (
     <>
       <style>{appStyles}</style>
+      <style>{letterStyles}</style>
       <div dangerouslySetInnerHTML={{ __html: appMarkup }} />
     </>
   );

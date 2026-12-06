@@ -1,6 +1,5 @@
 ﻿// @ts-nocheck
 export function initLegacyApp(): void {
-
         /**
          * ============================================================================
          * 1. TOAST NOTIFICATION SYSTEM (Replaces native alert)
@@ -21,6 +20,389 @@ export function initLegacyApp(): void {
                 box.classList.remove('opacity-100', 'translate-y-0');
                 box.classList.add('opacity-0', '-translate-y-2');
             }, duration);
+        }
+
+        function setupSecretLetter() {
+            if (document.getElementById('secret-letter-button')) return;
+
+            const unlockDate = new Date('2026-12-24T00:00:00+07:00');
+            const passcode = '2412';
+            const previewCode = 'hai-test';
+            const paragraphs = [
+                'Anh không giỏi viết, đọc đừng cười nhe.',
+                'Thời gian anh biết em chưa lâu, cũng mới gặp có mấy lần ha, nhưng mà anh thấy em là một đứa rất dễ thương, dễ gần.',
+                'Theo cảm nhận của anh thì em có sự tích cực, vui vẻ và hòa đồng. Anh thích cái năng lượng đó của em lắm, nhớ giữ nó nhe.',
+                'Anh có món quà nhỏ tặng em, mong là sẽ hợp với em. Anh thấy đẹp nên anh mua cho em thôi.',
+                'Chúc em trên hành trình mới có được nhiều thành công. Cứ tin vào sự lựa chọn của mình, anh tin em làm được.',
+                'Chúc em và gia đình thật nhiều sức khỏe và bình an.',
+                'Anh không chúc em sớm lấy chồng, anh chỉ mong em tìm được người phù hợp, thương em và tử tế.',
+                'Xin lỗi nếu trước đây anh có nói hay làm gì khiến em không vui, có gì bỏ qua cho anh nhé. Anh cảm ơn nhiều.',
+                'Có lên Thành phố này nhậu thì đừng quên rủ anh nha.',
+                'Văn anh tới đây là hết rồi. Cảm ơn em đã đọc, hẹn gặp lại em ngày gần nhất.'
+            ];
+
+            document.body.insertAdjacentHTML('beforeend', `
+                <button id="secret-letter-button" type="button" class="ui-layer touch-target secret-letter-button glass-pill" title="Hộp thư bí mật" aria-label="Thư bí mật">
+                    <span class="secret-letter-icon" aria-hidden="true">✉️</span>
+                    <span class="secret-letter-label">Thư bí mật</span>
+                </button>
+
+                <div id="secret-gate" class="secret-gate" hidden>
+                    <div class="secret-gate-card" role="dialog" aria-modal="true" aria-labelledby="secret-gate-title">
+                        <div class="secret-gate-icon" aria-hidden="true">✉️</div>
+                        <h2 id="secret-gate-title">Lá Thư Bí Mật</h2>
+                        <form id="secret-passcode-form">
+                            <p>Nhập mật mã bí mật để mở nhé!</p>
+                            <input id="secret-passcode" type="password" autocomplete="off" placeholder="Nhập mật mã..." />
+                            <p id="secret-gate-error" class="secret-gate-error"></p>
+                            <button type="submit">Xác nhận mở khóa</button>
+                        </form>
+                        <div id="secret-countdown-view" hidden>
+                            <p>Đúng mật mã rồi! Lá thư được niêm phong đến:</p>
+                            <p id="secret-unlock-date" style="color:#6ee7b7;font-weight:700"></p>
+                            <p id="secret-countdown" style="margin-top:.65rem;font-size:1.15rem;color:#fde68a"></p>
+                        </div>
+                        <button id="secret-gate-close" type="button" class="gate-close">Đóng</button>
+                    </div>
+                </div>
+
+                <div id="letter-view" class="letter-view" hidden>
+                    <button id="letter-back" class="letter-back" type="button">← Quay lại cây thông</button>
+                    <main id="letter-envelope-stage" class="letter-envelope-stage">
+                        <p style="margin:.15rem 0 0;color:#5f6973;font-size:.82rem">Nhấn vào phong bì để mở thư</p>
+                        <div id="letter-envelope-wrap" class="letter-envelope-wrap" role="button" tabindex="0" aria-label="Mở thư">
+                            <div class="letter-envelope">
+                                <div class="letter-envelope-peek">
+                                    <strong>Gửi em,</strong>
+                                    <div style="height:1px;background:rgba(166,124,82,.35);margin:.5rem 0"></div>
+                                    <span style="font-family:'Patrick Hand',cursive;color:#5f6973">Hai không giỏi viết, Đọc đừng cười hai nhe...</span>
+                                </div>
+                                <div class="letter-envelope-flap"></div>
+                                <div style="position:absolute;left:1rem;bottom:.9rem;z-index:20;font-family:'Patrick Hand',cursive">Gửi Ngọc</div>
+                                <button id="letter-envelope-seal" type="button" class="letter-envelope-seal" aria-label="Mở thư">♫<span>Mở thư</span></button>
+                            </div>
+                        </div>
+                    </main>
+
+                    <section id="letter-paper-stage" hidden>
+                        <article class="letter-paper">
+                            <header>
+                                <h2>Gửi em,</h2>
+                                <p>Nhớ mở loa lên nghe nhạc nha</p>
+                            </header>
+                            <div id="letter-typed" class="letter-typed"></div>
+                            <div class="letter-controls">
+                                <button id="letter-toggle" type="button">⏸ Tạm dừng</button>
+                                <button id="letter-show-all" type="button">Hiện hết thư</button>
+                                <button id="letter-replay" type="button">↻ Đọc lại</button>
+                            </div>
+                        </article>
+                    </section>
+
+                    <aside id="letter-player" class="letter-player" hidden>
+                        <div class="letter-player-row">
+                            <button id="letter-prev" type="button" aria-label="Bài trước">⏮</button>
+                            <button id="letter-play" type="button" aria-label="Phát hoặc tạm dừng">▶</button>
+                            <div class="letter-player-name">
+                                <strong id="letter-track-name">Nhạc thư tay</strong>
+                                <span id="letter-track-time">0:00 / 0:00</span>
+                            </div>
+                            <button id="letter-next" type="button" aria-label="Bài tiếp theo">⏭</button>
+                        </div>
+                        <select id="letter-track-select" class="letter-track-select" aria-label="Chọn bài hát"></select>
+                    </aside>
+                    <audio id="letter-audio"></audio>
+                </div>
+            `);
+
+            const button = document.getElementById('secret-letter-button');
+            const headerActions = document.querySelector('header > div:last-child');
+            if (button && headerActions) headerActions.insertBefore(button, headerActions.firstElementChild);
+            const gate = document.getElementById('secret-gate');
+            const gateCard = gate.querySelector('.secret-gate-card');
+            const gateForm = document.getElementById('secret-passcode-form');
+            const passcodeInput = document.getElementById('secret-passcode');
+            const gateError = document.getElementById('secret-gate-error');
+            const countdownView = document.getElementById('secret-countdown-view');
+            const letterView = document.getElementById('letter-view');
+            const envelopeStage = document.getElementById('letter-envelope-stage');
+            const envelopeWrap = document.getElementById('letter-envelope-wrap');
+            const paperStage = document.getElementById('letter-paper-stage');
+            const typed = document.getElementById('letter-typed');
+            const audio = document.getElementById('letter-audio');
+            const player = document.getElementById('letter-player');
+            const letterTrackName = document.getElementById('letter-track-name');
+            const letterTrackTime = document.getElementById('letter-track-time');
+            const letterPlayButton = document.getElementById('letter-play');
+            const letterTrackSelect = document.getElementById('letter-track-select');
+            let letterTrackIndex = 0;
+            let countdownTimer = null;
+            let typingTimer = null;
+            let typingP = 0;
+            let typingC = 0;
+            let typingPaused = false;
+            let typingFinished = false;
+            let wasTreeMusicPlaying = false;
+
+            function loadLetterTrack(index) {
+                letterTrackIndex = (index + VU_PLAYLIST.length) % VU_PLAYLIST.length;
+                const track = VU_PLAYLIST[letterTrackIndex];
+                audio.src = track.file;
+                audio.load();
+                letterTrackName.textContent = track.title;
+                letterTrackSelect.value = String(letterTrackIndex);
+                letterTrackTime.textContent = `0:00 / 0:00 · ${letterTrackIndex + 1}/${VU_PLAYLIST.length}`;
+            }
+
+            function playLetterTrack(index) {
+                loadLetterTrack(index);
+                audio.play().catch(() => {
+                    letterPlayButton.textContent = '▶';
+                    showToast('Chưa thể phát nhạc thư. Hãy thử bấm phát lại nhé.');
+                });
+            }
+
+            VU_PLAYLIST.forEach((track, index) => {
+                const option = document.createElement('option');
+                option.value = String(index);
+                option.textContent = `${index + 1}. ${track.title}`;
+                letterTrackSelect.appendChild(option);
+            });
+            loadLetterTrack(0);
+
+            button.addEventListener('click', () => {
+                gateError.textContent = '';
+                passcodeInput.value = '';
+                countdownView.hidden = true;
+                gateForm.hidden = false;
+                gate.hidden = false;
+                passcodeInput.focus();
+            });
+            document.getElementById('secret-gate-close').addEventListener('click', () => {
+                gate.hidden = true;
+                if (countdownTimer) clearInterval(countdownTimer);
+            });
+            gate.addEventListener('click', (event) => {
+                if (event.target === gate) document.getElementById('secret-gate-close').click();
+            });
+
+            function openLetter() {
+                wasTreeMusicPlaying = musicEngine.isPlaying;
+                musicEngine.pause();
+                gate.hidden = true;
+                letterView.hidden = false;
+                envelopeStage.hidden = false;
+                envelopeStage.classList.remove('opening');
+                paperStage.hidden = true;
+                player.hidden = true;
+                envelopeWrap.classList.remove('opening');
+                if (countdownTimer) clearInterval(countdownTimer);
+                letterView.scrollTop = 0;
+            }
+
+            gateForm.addEventListener('submit', (event) => {
+                event.preventDefault();
+                const value = passcodeInput.value.trim().toLowerCase();
+                if (!value) {
+                    gateError.textContent = 'Vui lòng nhập mật mã bí mật.';
+                    return;
+                }
+                if (value === previewCode) {
+                    openLetter();
+                    showToast('Chế độ xem thử cho người gửi ✉️');
+                    return;
+                }
+                if (value !== passcode) {
+                    gateError.textContent = 'Mật mã chưa đúng. Hãy nhập lại!';
+                    gateCard.classList.remove('shake');
+                    void gateCard.offsetWidth;
+                    gateCard.classList.add('shake');
+                    passcodeInput.select();
+                    setTimeout(() => gateCard.classList.remove('shake'), 420);
+                    return;
+                }
+
+                gateError.textContent = '';
+                gateForm.hidden = true;
+                countdownView.hidden = false;
+                document.getElementById('secret-unlock-date').textContent = unlockDate.toLocaleString('vi-VN', {
+                    dateStyle: 'full', timeStyle: 'short'
+                });
+                if (Date.now() >= unlockDate.getTime()) {
+                    openLetter();
+                    return;
+                }
+                function tick() {
+                    const diff = Math.max(0, unlockDate.getTime() - Date.now());
+                    const days = Math.floor(diff / 86400000);
+                    const hours = Math.floor((diff / 3600000) % 24);
+                    const minutes = Math.floor((diff / 60000) % 60);
+                    const seconds = Math.floor((diff / 1000) % 60);
+                    document.getElementById('secret-countdown').textContent =
+                        `${days} ngày ${hours} giờ ${minutes} phút ${seconds} giây`;
+                }
+                tick();
+                countdownTimer = setInterval(tick, 1000);
+            });
+
+            function resetTyping() {
+                if (typingTimer) clearTimeout(typingTimer);
+                typingP = 0;
+                typingC = 0;
+                typingPaused = false;
+                typingFinished = false;
+                typed.textContent = '';
+                document.getElementById('letter-toggle').disabled = false;
+                document.getElementById('letter-toggle').textContent = '⏸ Tạm dừng';
+                typingTimer = setTimeout(stepTyping, 420);
+            }
+
+            function stepTyping() {
+                if (typingPaused || typingFinished) return;
+                if (typingP >= paragraphs.length) {
+                    typingFinished = true;
+                    document.getElementById('letter-toggle').disabled = true;
+                    document.getElementById('letter-toggle').textContent = '✓ Đã viết xong';
+                    return;
+                }
+                const line = paragraphs[typingP];
+                if (typingC < line.length) {
+                    typingC++;
+                    typed.innerHTML = paragraphs.slice(0, typingP).map((p) => `<p>${escapeHtml(p)}</p>`).join('') +
+                        `<p>${escapeHtml(line.slice(0, typingC))}</p>`;
+                    const ch = line[typingC - 1];
+                    let delay = 42 + Math.random() * 12;
+                    if (ch === ',' || ch === ';') delay += 170;
+                    if (ch === '.' || ch === '?' || ch === '!') delay += 300;
+                    typingTimer = setTimeout(stepTyping, delay);
+                } else {
+                    typingP++;
+                    typingC = 0;
+                    typingTimer = setTimeout(stepTyping, 720);
+                }
+            }
+
+            function escapeHtml(value) {
+                const el = document.createElement('span');
+                el.textContent = value;
+                return el.innerHTML;
+            }
+
+            function enterLetterStage() {
+                envelopeWrap.classList.add('opening');
+                envelopeStage.classList.add('opening');
+                audio.volume = 0.65;
+                audio.play().catch(() => {
+                    letterPlayButton.textContent = '▶';
+                    showToast('Chưa thể phát nhạc thư. Hãy thử bấm phát lại nhé.');
+                });
+                setTimeout(() => {
+                    envelopeStage.hidden = true;
+                    paperStage.hidden = false;
+                    player.hidden = false;
+                    resetTyping();
+                }, 1250);
+            }
+
+            envelopeWrap.addEventListener('click', enterLetterStage);
+            envelopeWrap.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter' || event.key === ' ') enterLetterStage();
+            });
+            document.getElementById('letter-envelope-seal').addEventListener('click', (event) => {
+                event.stopPropagation();
+                enterLetterStage();
+            });
+
+            document.getElementById('letter-back').addEventListener('click', () => {
+                if (typingTimer) clearTimeout(typingTimer);
+                audio.pause();
+                letterView.hidden = true;
+                if (wasTreeMusicPlaying) {
+                    wasTreeMusicPlaying = false;
+                    musicEngine.play();
+                }
+            });
+
+            document.getElementById('letter-toggle').addEventListener('click', () => {
+                if (typingFinished) return;
+                typingPaused = !typingPaused;
+                const toggle = document.getElementById('letter-toggle');
+                if (typingPaused) {
+                    if (typingTimer) clearTimeout(typingTimer);
+                    toggle.textContent = '▶ Tiếp tục';
+                } else {
+                    toggle.textContent = '⏸ Tạm dừng';
+                    stepTyping();
+                }
+            });
+            document.getElementById('letter-show-all').addEventListener('click', () => {
+                if (typingTimer) clearTimeout(typingTimer);
+                typed.innerHTML = paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join('');
+                typingFinished = true;
+                const toggle = document.getElementById('letter-toggle');
+                toggle.disabled = true;
+                toggle.textContent = '✓ Đã viết xong';
+            });
+            document.getElementById('letter-replay').addEventListener('click', resetTyping);
+
+            document.getElementById('letter-play').addEventListener('click', () => {
+                if (audio.paused) {
+                    audio.play().then(() => {
+                        letterPlayButton.textContent = '❚❚';
+                    }).catch(() => showToast('Chưa thể phát nhạc thư. Hãy thử bấm phát lại nhé.'));
+                } else {
+                    audio.pause();
+                }
+            });
+            document.getElementById('letter-prev').addEventListener('click', () => {
+                playLetterTrack(letterTrackIndex - 1);
+            });
+            document.getElementById('letter-next').addEventListener('click', () => {
+                playLetterTrack(letterTrackIndex + 1);
+            });
+            letterTrackSelect.addEventListener('change', () => {
+                playLetterTrack(Number.parseInt(letterTrackSelect.value, 10));
+            });
+            audio.addEventListener('ended', () => {
+                playLetterTrack(letterTrackIndex + 1);
+            });
+            audio.addEventListener('play', () => {
+                letterPlayButton.textContent = '❚❚';
+            });
+            audio.addEventListener('pause', () => {
+                letterPlayButton.textContent = '▶';
+            });
+            audio.addEventListener('error', () => {
+                showToast(`Không tìm thấy file nhạc "${VU_PLAYLIST[letterTrackIndex].title}".`);
+            });
+            audio.addEventListener('loadedmetadata', () => {
+                const format = (sec) => {
+                    if (!Number.isFinite(sec)) return '0:00';
+                    const m = Math.floor(sec / 60);
+                    const s = Math.floor(sec % 60);
+                    return `${m}:${s < 10 ? '0' : ''}${s}`;
+                };
+                const trackPosition = ` · ${letterTrackIndex + 1}/${VU_PLAYLIST.length}`;
+                letterTrackTime.textContent = `0:00 / ${format(audio.duration)}${trackPosition}`;
+            });
+            audio.addEventListener('timeupdate', () => {
+                const format = (sec) => {
+                    if (!Number.isFinite(sec)) return '0:00';
+                    const m = Math.floor(sec / 60);
+                    const s = Math.floor(sec % 60);
+                    return `${m}:${s < 10 ? '0' : ''}${s}`;
+                };
+                const trackPosition = ` · ${letterTrackIndex + 1}/${VU_PLAYLIST.length}`;
+                letterTrackTime.textContent =
+                    `${format(audio.currentTime)} / ${format(audio.duration)}${trackPosition}`;
+            });
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape' && !letterView.hidden) {
+                    document.getElementById('letter-back').click();
+                } else if (event.key === 'Escape' && !gate.hidden) {
+                    document.getElementById('secret-gate-close').click();
+                }
+            });
         }
 
         /**
@@ -189,10 +571,19 @@ export function initLegacyApp(): void {
          * Các file MP3 được đặt trong thư mục public/music.
          */
         const LOCAL_PLAYLIST = [
-            { title: "We Wish You a Merry Christmas", file: "./music/wewishyouamerrychristmas.mp3" },
-            { title: "Jingle Bells", file: "./music/jinglebells.mp3" },
             { title: "Last Christmas", file: "./music/lastchristmas.mp3" },
             { title: "Feliz Navidad", file: "./music/feliznavidad.mp3" }
+        ];
+
+        const VU_PLAYLIST = [
+            { title: "Những Lời Hứa Bỏ Quên", file: new URL("../music/Vu/nhungloihuaboquen.mp3", import.meta.url).href },
+            { title: "Phút Ban Đầu", file: new URL("../music/Vu/phutbandau.mp3", import.meta.url).href },
+            { title: "Đông Kiếm Em", file: new URL("../music/Vu/dongkiemem.mp3", import.meta.url).href },
+            { title: "Bước Qua Nhau", file: new URL("../music/Vu/buocquanhau.mp3", import.meta.url).href },
+            { title: "Anh Nhớ Ra", file: new URL("../music/Vu/anhnhora.mp3", import.meta.url).href },
+            { title: "Bình Yên", file: new URL("../music/Vu/binhyen.mp3", import.meta.url).href },
+            { title: "Bước Qua Mùa Cô Đơn", file: new URL("../music/Vu/buocquamuacodon.mp3", import.meta.url).href },
+            { title: "Nếu Những Tiếc Nuối", file: new URL("../music/Vu/neunhungtiecnuoi.mp3", import.meta.url).href }
         ];
 
         function formatTrackTime(sec) {
@@ -1237,6 +1628,8 @@ export function initLegacyApp(): void {
             }
         });
 
+        setupSecretLetter();
+
         // Initialize directly after React mounts the canvas and controls.
         resizeCanvas();
         initSceneEntities();
@@ -1250,7 +1643,4 @@ export function initLegacyApp(): void {
                 musicEngine.updateUI();
             }
         }, 1500);
-
-    
 }
-
